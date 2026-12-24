@@ -11,3 +11,12 @@ test/sim_build
 test/__pycache__/
 test/results.xml
 test/gate_level_netlist.v
+.venv/
+test/results_diff.xml
+test/diff_mismatch_*.log
+verif/soak_out/
+verif/mutants/
+__pycache__/
+*.pyc
+.pytest_cache/
+test/results_*.xml

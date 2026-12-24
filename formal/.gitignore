@@ -1,0 +1,23 @@
+*_prove/
+*_cover/
+*_bmc/
+*_live/
+status.sqlite
+# per-task output directories of the PEMU jobs
+*_timing/
+*_shift/
+*_spec/
+*_isa/
+xprop_core/
+xprop_host/
+xprop_top/
+# sby status database directory (<job>/<job>/)
+core/core/
+fifo/fifo/
+host_spi/host_spi/
+imem/imem/
+pinmux/pinmux/
+regs/regs/
+top_arb/top_arb/
+xprop/xprop/
+dummy/dummy/

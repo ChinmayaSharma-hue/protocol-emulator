@@ -1,0 +1,51 @@
+# "No X after reset" as 2-safety (miter) properties, compositional per block.
+# Two copies of a block start from *independent arbitrary* power-up states (every flop and
+# memory bit unconstrained, as in silicon) and see identical inputs -- except that data a
+# consumer must ignore (FIFO head while the FIFO is empty) is driven *independently* in the
+# two copies.  After reset every output must be identical.  The core and host tasks are full
+# proofs (k-induction on state equality); `top` is a bounded smoke test of the composed chip.
+#   formal/run.sh xprop/xprop.sby [core|host|top]
+[tasks]
+core
+host
+top
+
+[options]
+core: mode prove
+core: depth 3
+host: mode prove
+host: depth 3
+top: mode bmc
+top: depth 20
+
+[engines]
+smtbmc yices
+
+[script]
+core: read_verilog -formal pemu_core.v
+core: hierarchy -top pemu_core
+core: proc
+core: expose pemu_core/en pemu_core/start_pc pemu_core/div_int pemu_core/div_frac pemu_core/pinbase pemu_core/shcfg pemu_core/poly pemu_core/crccfg pemu_core/codec pemu_core/dbg_sel pemu_core/drops pemu_core/pc pemu_core/rfv pemu_core/fz pemu_core/fc pemu_core/fs pemu_core/fe pemu_core/lr pemu_core/osr pemu_core/ocnt pemu_core/isr pemu_core/icnt pemu_core/crc pemu_core/run pemu_core/last pemu_core/ntx pemu_core/nrx pemu_core/dly pemu_core/waiting pemu_core/prev pemu_core/outmask pemu_core/div_cnt pemu_core/div_acc pemu_core/step_pend
+core: read_verilog -sv -formal xprop_core.sv
+core: prep -top xprop_core
+host: read_verilog -formal pemu_host_spi.v
+host: hierarchy -top pemu_host_spi
+host: proc
+host: expose pemu_host_spi/sck_d pemu_host_spi/bitcnt pemu_host_spi/rx_sr pemu_host_spi/bidx pemu_host_spi/par pemu_host_spi/cmd pemu_host_spi/hi pemu_host_spi/lo pemu_host_spi/txb pemu_host_spi/miso_sr pemu_host_spi/rx_valid
+host: read_verilog -sv -formal xprop_host.sv
+host: prep -top xprop_host
+top: read_verilog -formal -DPEMU_IMEM_FF project.v pemu_core.v pemu_fifo.v pemu_imem.v pemu_host_spi.v pemu_regs.v pemu_pinmux.v
+top: read_verilog -sv -formal xprop_top.sv
+top: prep -top xprop_top
+
+[files]
+../../src/project.v
+../../src/pemu_core.v
+../../src/pemu_fifo.v
+../../src/pemu_imem.v
+../../src/pemu_host_spi.v
+../../src/pemu_regs.v
+../../src/pemu_pinmux.v
+xprop_core.sv
+xprop_host.sv
+xprop_top.sv

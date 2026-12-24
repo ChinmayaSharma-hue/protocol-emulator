@@ -1,0 +1,24 @@
+# pemu_regs: register decode, GCTRL strobes, event flags + EVWAITC arbitration, ID/CAPS,
+# timestamp (unbounded proof).
+#   formal/run.sh regs/regs.sby
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 6
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal pemu_regs.v
+read_verilog -sv -formal regs_props.sv
+prep -top regs_props
+
+[files]
+../../src/pemu_regs.v
+regs_props.sv

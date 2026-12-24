@@ -1,0 +1,37 @@
+# Top level (tt_um_chinmayasharma_pemu, 4 cores): host-push vs CHAIN-push arbitration on every
+# TX FIFO, TXF_DROPS accounting, MISO gating.  The host SPI command decoder outputs and all four
+# instruction words are cut (`expose -input`) and driven freely by the property module, so
+# every cycle may carry an arbitrary host strobe and every core an arbitrary instruction.
+#   formal/run.sh top_arb/top_arb.sby
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 8
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal -DPEMU_IMEM_FF project.v pemu_core.v pemu_fifo.v pemu_imem.v pemu_host_spi.v pemu_regs.v pemu_pinmux.v
+hierarchy -top tt_um_chinmayasharma_pemu
+proc
+flatten
+expose -input w:ins w:h_txf_push w:h_txf_wdata w:h_core w:h_imem_re w:h_imem_addr w:h_imem_we w:h_imem_wdata w:h_reg_we w:h_reg_addr w:h_reg_wdata w:h_rxf_pop
+expose w:txf_push w:txf_full w:txf_wdata w:txf_drop w:chain_req w:chain_ack w:chain_data w:*u_core.done w:*u_core.chain_r w:*u_core.drops w:*u_txf.do_push
+read_verilog -sv -formal top_arb_props.sv
+prep -top top_arb_props
+
+[files]
+../../src/project.v
+../../src/pemu_core.v
+../../src/pemu_fifo.v
+../../src/pemu_imem.v
+../../src/pemu_host_spi.v
+../../src/pemu_regs.v
+../../src/pemu_pinmux.v
+top_arb_props.sv

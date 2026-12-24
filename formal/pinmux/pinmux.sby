@@ -1,0 +1,23 @@
+# pemu_pinmux: pin ownership, differential pairs, input synchroniser (unbounded proof).
+#   formal/run.sh pinmux/pinmux.sby
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 6
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal pemu_pinmux.v
+read_verilog -sv -formal pinmux_props.sv
+prep -top pinmux_props
+
+[files]
+../../src/pemu_pinmux.v
+pinmux_props.sv
