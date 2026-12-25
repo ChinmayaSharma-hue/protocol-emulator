@@ -392,3 +392,17 @@ fpga/                  optional FPGA wrapper
     STUFFRST/RESTART; ocount/icount ≤ 16; at most one TX-FIFO producer per cycle, no lost or
     duplicated CHAIN words; pads reflect only the owner core; no un-reset state reaches any
     output or host-readable value after reset (miter proofs).
+* v1.5 (physical design, src/pemu_imem.v + src/config.json). No visible behaviour change; the
+  RTL/model lock-step and the formal IMEM equivalence are unchanged.
+  - **IMEM latch write phase moved from the low to the high clock phase.** The host strobe,
+    address and data are captured on the *falling* edge of the strobe cycle t (negedge flops,
+    no reset), and the selected word's latches are transparent during the high phase of t+1
+    (gate = clk & we & decode, an explicit and2 cell so clk stays a direct input). A word
+    written in cycle t is therefore still fetched from cycle t+1 on, exactly as before, but the
+    latch→fetch→decode→writeback path now has a full clock period instead of the half period
+    noted in v1.3 (it failed setup at the slow corner by ~0.3 ns before P&R). RTL simulation
+    models the latch as a posedge write (identical at every edge, avoids a zero-delay race);
+    synthesis, formal and the gate-level test use the real latch.
+  - Synthesis uses `SYNTH_STRATEGY "AREA 0"` and excludes the `sg13cmos5l_IOPad*` cells
+    (LibreLane 3.1's default `DELAY 4` buffered/up-sized the unplaced netlist to 976k µm², 81 % of
+    the 8x4 core, and used IO pad cells as buffers).
