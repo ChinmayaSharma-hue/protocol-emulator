@@ -43,6 +43,17 @@
   "//": "Pad cells must never appear inside a tile: exclude them from synthesis and the resizer.",
   "EXTRA_EXCLUDED_CELLS": ["sg13cmos5l_IOPad*"],
 
+  "//": "PEMU timing closure (run 51780297406: slow-corner setup -9.35 ns, fast hold -0.28 ns).",
+  "//": "The library's default_max_transition is 2.5 ns, so the resizer left nets with 1.5-3 ns",
+  "//": "slews (weak cells on 0.3-0.5 pF routed loads); bound it so repair_design fixes them.",
+  "//": "Repair again after global routing (real wire lengths), and place timing-driven.",
+  "MAX_TRANSITION_CONSTRAINT": 0.75,
+  "DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
+  "PL_TIMING_DRIVEN": 1,
+  "RUN_POST_GRT_DESIGN_REPAIR": 1,
+  "RUN_POST_GRT_RESIZER_TIMING": 1,
+
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",

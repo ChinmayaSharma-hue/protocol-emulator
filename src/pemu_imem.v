@@ -6,12 +6,13 @@
  * Default implementation: latch array (about half the area of flip-flops).
  *   - cycle N        : host presents we/waddr/wdata (single-cycle strobe, from
  *                      posedge flops in the host SPI block)
- *   - falling edge in cycle N: strobe, address and data are captured in
- *                      negedge flops (we_n, wa_n, wd_n); the word decode then
- *                      settles during the low phase.
+ *   - falling edge in cycle N: strobe and address are captured in negedge
+ *                      flops (we_n, wa_n); the word decode then settles during
+ *                      the low phase.
+ *   - edge N+1       : data is captured in a posedge flop (wd_q).
  *   - high phase of cycle N+1: the selected word's latches are transparent
- *     (gate = clk & we_n & (wa_n == i)) and capture wd_n, closing at the
- *     falling edge.  we_n/wa_n only change while clk is low, so the gates are
+ *     (gate = clk & we_n & (wa_n == i)) and capture wd_q, closing at the
+ *     falling edge; wd_q next changes half a cycle later (hold margin).  we_n/wa_n only change while clk is low, so the gates are
  *     glitch-free (same structure as an AND-type clock gate with a negedge
  *     enable flop; STA checks it as a clock-gating check).
  *   A written word is therefore readable from edge N+1 on, exactly like a
@@ -60,20 +61,29 @@ module pemu_imem #(
   wire _unused = &{1'b0, rst_n};
 
 `else
-  reg [15:0]   wd_n;
-  reg [AW-1:0] wa_n;
-  reg          we_n;
+  // Write strobe and address: negedge flops (they gate the clock, so they may only change
+  // while clk is low).  Data: posedge flop, so it changes half a cycle after the latches close
+  // (wide hold margin for 64 latch D pins per bit).  Address and data only load on this core's
+  // own strobe, so synthesis cannot merge them across the four cores (a merged copy fans out
+  // over the whole die) and they do not toggle on other cores' writes.
   // No reset on we_n: `we` comes from the host SPI block, which is synchronously reset, so
   // we_n is 0 from the first falling edge after the first reset clock.  (A reset here
   // would add a half-cycle path from the rst_n pad to these negedge flops.)
+  reg [AW-1:0] wa_n;
+  reg          we_n;
   always @(negedge clk) begin
     we_n <= we;
-    wd_n <= wdata;
-    wa_n <= waddr;
+    if (we) wa_n <= waddr;
   end
   wire _unused = &{1'b0, rst_n};
 
   wire [DEPTH*16-1:0] flat;
+`ifdef SYNTHESIS
+  reg [15:0] wd_q;
+  always @(posedge clk) begin
+    if (we) wd_q <= wdata;
+  end
+`endif
   genvar gi;
   generate
     for (gi = 0; gi < DEPTH; gi = gi + 1) begin : g_word
@@ -89,13 +99,15 @@ module pemu_imem #(
 `endif
       /* verilator lint_off LATCH */
       always @(*) begin
-        if (gate) word = wd_n;     // intentional level-sensitive latch
+        if (gate) word = wd_q;     // intentional level-sensitive latch
       end
       /* verilator lint_on LATCH */
 `else
+      // simulation model of the latch (see header): at the edge that opens the latch, wd_q
+      // takes `wdata` (sel implies we in the previous cycle), and that is what the latch holds
       initial word = 16'h0000;
       always @(posedge clk) begin
-        if (sel) word <= wd_n;     // simulation model of the latch (see header)
+        if (sel) word <= wdata;
       end
 `endif
       assign flat[gi*16 +: 16] = word;
