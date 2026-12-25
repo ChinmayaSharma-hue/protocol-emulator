@@ -1,0 +1,44 @@
+# pemu_core: timing determinism, control flow, shift-path invariants, stuffing,
+# v1.2 host-vs-core priorities, and instruction-class reachability.
+#   formal/run.sh core/core.sby            # all tasks
+#   formal/run.sh core/core.sby timing     # one task
+# The instruction word `ins` and every FIFO/pin/event input are unconstrained (anyseq),
+# so the proofs cover every program and every environment.
+[tasks]
+timing
+shift
+spec
+isa
+cover
+
+[options]
+timing: mode prove
+timing: depth 12
+shift: mode prove
+shift: depth 12
+spec: mode prove
+spec: depth 12
+isa: mode prove
+isa: depth 4
+cover: mode cover
+cover: depth 30
+
+[engines]
+spec: smtbmc --keep-going yices
+~spec: smtbmc yices
+
+[script]
+read_verilog -formal pemu_core.v
+hierarchy -top pemu_core
+proc
+expose pemu_core/pc pemu_core/rfv pemu_core/fz pemu_core/fc pemu_core/fs pemu_core/fe pemu_core/lr pemu_core/osr pemu_core/ocnt pemu_core/isr pemu_core/icnt pemu_core/crc pemu_core/run pemu_core/last pemu_core/ntx pemu_core/nrx pemu_core/dly pemu_core/waiting pemu_core/prev pemu_core/outmask pemu_core/div_cnt pemu_core/div_acc pemu_core/step_pend pemu_core/en pemu_core/start_pc pemu_core/div_int pemu_core/div_frac pemu_core/pinbase pemu_core/shcfg pemu_core/codec pemu_core/tick pemu_core/exec pemu_core/done pemu_core/stall pemu_core/restart pemu_core/lbit pemu_core/line pemu_core/hw_dbg pemu_core/hw_pinbase pemu_core/inb_dec
+timing: read_verilog -sv -formal -DTASK_TIMING core_props.sv
+shift:  read_verilog -sv -formal -DTASK_SHIFT  core_props.sv
+spec:   read_verilog -sv -formal -DTASK_SPEC   core_props.sv
+isa:    read_verilog -sv -formal -DTASK_ISA    core_props.sv
+cover:  read_verilog -sv -formal -DTASK_COVER  core_props.sv
+prep -top core_props
+
+[files]
+../../src/pemu_core.v
+core_props.sv

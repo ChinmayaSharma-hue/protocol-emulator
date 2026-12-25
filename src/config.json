@@ -31,6 +31,29 @@
   "//": "https://tinytapeout.com/faq/#how-can-i-map-an-additional-external-clock-to-one-of-the-gpios",
   "CLOCK_PORT": "clk",
 
+  "//": "PEMU: LibreLane 3.x defaults to SYNTH_STRATEGY 'DELAY 4', whose ABC script runs",
+  "//": "'buffer -c -N 10; upsize -c; dnsize -c' against an unplaced netlist with a 6 fF load.",
+  "//": "On this design that adds ~33k buffers (~300k um^2, 976k um^2 total vs ~540k) and",
+  "//": "overfills the 8x4 core. AREA 0 maps for area; the OpenROAD resizer then buffers",
+  "//": "and sizes after placement using real wire loads.",
+  "SYNTH_STRATEGY": "AREA 0",
+
+  "//": "PEMU: LibreLane also hands the IO pad liberty (PAD_LIBS) to ABC, and DELAY 4's upsize",
+  "//": "picked sg13cmos5l_IOPadOut* pad cells as buffers (GRT-0010: pad instance not placed).",
+  "//": "Pad cells must never appear inside a tile: exclude them from synthesis and the resizer.",
+  "EXTRA_EXCLUDED_CELLS": ["sg13cmos5l_IOPad*"],
+
+  "//": "PEMU timing closure (run 51780297406: slow-corner setup -9.35 ns, fast hold -0.28 ns).",
+  "//": "The library's default_max_transition is 2.5 ns, so the resizer left nets with 1.5-3 ns",
+  "//": "slews (weak cells on 0.3-0.5 pF routed loads); bound it so repair_design fixes them.",
+  "//": "Repair again after global routing (real wire lengths), and place timing-driven.",
+  "MAX_TRANSITION_CONSTRAINT": 0.75,
+  "DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
+  "PL_TIMING_DRIVEN": 1,
+  "RUN_POST_GRT_DESIGN_REPAIR": 1,
+  "RUN_POST_GRT_RESIZER_TIMING": 1,
+
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
@@ -55,17 +78,17 @@
 
   "GRT_ALLOW_CONGESTION": 1,
 
-  "FP_IO_HLENGTH": 2,
-  "FP_IO_VLENGTH": 2,
+  "IO_PIN_H_LENGTH": 2,
+  "IO_PIN_V_LENGTH": 2,
 
-  "FP_PDN_VPITCH": 50.0,
-  "FP_PDN_VWIDTH": 2.1,
+  "PDN_VPITCH": 50.0,
+  "PDN_VWIDTH": 2.1,
 
   "//": "Clock",
   "RUN_CTS": 1,
 
   "//": "Don't generate power rings",
-  "FP_PDN_MULTILAYER": 0,
+  "PDN_MULTILAYER": 0,
 
   "//": "MAGIC_DEF_LABELS may cause issues with LVS",
   "MAGIC_DEF_LABELS": 0,

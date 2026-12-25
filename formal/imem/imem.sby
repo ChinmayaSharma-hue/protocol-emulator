@@ -1,0 +1,31 @@
+# pemu_imem: the latch-array IMEM (default build) is equivalent to the flip-flop reference
+# (PEMU_IMEM_FF) at every point where the core samples it (the low clock phase, i.e. the half
+# cycle before each rising edge).  Latches need the clk2fflogic model: multiclock on.
+# AW = 3 (8 words) for tractability; the per-word logic is generated, so it is the same at 64.
+# Bounded: 30 global steps = 15 clock cycles of arbitrary write/read traffic. bitwuzla is
+# ~20x faster than yices on this latch model.
+#   formal/run.sh imem/imem.sby
+[tasks]
+bmc
+cover
+
+[options]
+multiclock on
+bmc: mode bmc
+bmc: depth 30
+cover: mode cover
+cover: depth 16
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read_verilog -formal -DPEMU_IMEM_FF pemu_imem.v
+rename pemu_imem pemu_imem_ff
+read_verilog -formal pemu_imem.v
+read_verilog -sv -formal imem_props.sv
+prep -top imem_props
+
+[files]
+../../src/pemu_imem.v
+imem_props.sv

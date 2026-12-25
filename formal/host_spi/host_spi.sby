@@ -1,0 +1,28 @@
+# pemu_host_spi: SPI mode-0 framing and command decode (docs/ARCHITECTURE.md s.5 + v1.1/v1.2).
+# An independent "host-side" decoder in the property module reassembles MOSI/MISO bytes and
+# checks every strobe, address, data word and every MISO response byte.
+#   formal/run.sh host_spi/host_spi.sby          # prove (k-induction) + cover
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 20
+cover: mode cover
+cover: depth 80
+
+[engines]
+smtbmc yices
+
+[script]
+read_verilog -formal pemu_host_spi.v
+hierarchy -top pemu_host_spi
+proc
+expose pemu_host_spi/sck_d pemu_host_spi/bitcnt pemu_host_spi/rx_sr pemu_host_spi/bidx pemu_host_spi/par pemu_host_spi/cmd pemu_host_spi/hi pemu_host_spi/lo pemu_host_spi/txb pemu_host_spi/miso_sr pemu_host_spi/rx_valid
+read_verilog -sv -formal host_spi_props.sv
+prep -top host_spi_props
+
+[files]
+../../src/pemu_host_spi.v
+host_spi_props.sv
