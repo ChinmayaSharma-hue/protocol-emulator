@@ -31,6 +31,18 @@
   "//": "https://tinytapeout.com/faq/#how-can-i-map-an-additional-external-clock-to-one-of-the-gpios",
   "CLOCK_PORT": "clk",
 
+  "//": "PEMU: LibreLane 3.x defaults to SYNTH_STRATEGY 'DELAY 4', whose ABC script runs",
+  "//": "'buffer -c -N 10; upsize -c; dnsize -c' against an unplaced netlist with a 6 fF load.",
+  "//": "On this design that adds ~33k buffers (~300k um^2, 976k um^2 total vs ~540k) and",
+  "//": "overfills the 8x4 core. AREA 0 maps for area; the OpenROAD resizer then buffers",
+  "//": "and sizes after placement using real wire loads.",
+  "SYNTH_STRATEGY": "AREA 0",
+
+  "//": "PEMU: LibreLane also hands the IO pad liberty (PAD_LIBS) to ABC, and DELAY 4's upsize",
+  "//": "picked sg13cmos5l_IOPadOut* pad cells as buffers (GRT-0010: pad instance not placed).",
+  "//": "Pad cells must never appear inside a tile: exclude them from synthesis and the resizer.",
+  "EXTRA_EXCLUDED_CELLS": ["sg13cmos5l_IOPad*"],
+
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
